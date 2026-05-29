@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CLI Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0c0c0c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+  }
+  .terminal {
+    background: #1a1a2e;
+    border-radius: 12px;
+    width: 860px;
+    height: 520px; /* Smaller fixed height for terminal wrapper */
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    overflow: hidden;
+    border: 1px solid #2a2a4a;
+    display: flex;
+    flex-direction: column;
+  }
+  .titlebar {
+    background: #16162a;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #2a2a4a;
+    flex-shrink: 0;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-red { background: #ff5f57; }
+  .dot-yellow { background: #febc2e; }
+  .dot-green { background: #28c840; }
+  .titlebar-text {
+    color: #888;
+    font-size: 12px;
+    margin-left: 8px;
+  }
+  .content {
+    padding: 16px 20px;
+    color: #e2e8f0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    white-space: pre;
+    flex-grow: 1;
+    overflow-y: auto; /* Just scroll */
+    scroll-behavior: smooth;
+  }
+  /* Style scrollbar to match dark theme */
+  .content::-webkit-scrollbar {
+    width: 8px;
+  }
+  .content::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+  }
+  .cyan { color: #22d3ee; }
+  .green { color: #4ade80; }
+  .yellow { color: #facc15; }
+  .red { color: #f87171; }
+  .bold { font-weight: 700; }
+  .dim { color: #64748b; }
+  .white { color: #f1f5f9; }
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 16px;
+    background: #e2e8f0;
+    animation: blink 1s step-end infinite;
+    vertical-align: text-bottom;
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="terminal">
+  <div class="titlebar">
+    <div class="dot dot-red"></div>
+    <div class="dot dot-yellow"></div>
+    <div class="dot dot-green"></div>
+    <span class="titlebar-text">Terminal — npx react-3d-card</span>
+  </div>
+  <div class="content" id="output"></div>
+</div>
+
+<script>
+const output = document.getElementById('output');
+
+const BANNER = `<span class="cyan bold">    ██████╗    ██████╗          ██████╗   █████╗   ██████╗   ██████╗
+    ╚════██╗   ██╔══██╗        ██╔════╝  ██╔══██╗  ██╔══██╗  ██╔══██╗
+     █████╔╝   ██║  ██║  ███╗  ██║       ███████║  ██████╔╝  ██║  ██║
+     ╚════██╗  ██║  ██║  ╚══╝  ██║       ██╔══██║  ██╔══██╗  ██║  ██║
+    ██████╔╝   ██████╔╝        ╚██████╗  ██║  ██║  ██║  ██║  ██████╔╝
+    ╚═════╝    ╚═════╝          ╚═════╝  ╚═╝  ╚═╝  ╚═╝  ╚═╝  ╚═════╝</span>
+                                                         <span class="dim">v0.1.0</span>
+
+    <span class="yellow">🚀 Generate customizable 3D parallax tilt cards in seconds!</span>
+    <span class="green">✨ Choose a language, shape, layout, size, and output path.</span>
+`;
+
+const steps = [
+  { type: 'typeCommand', text: 'npx react-3d-card', delay: 60 },
+  { type: 'instant', text: '\n' + BANNER + '\n', delay: 600 },
+  { type: 'select', question: 'Select Language target:', options: ['TypeScript (.tsx)', 'JavaScript (.jsx)'], selected: 0, delay: 1000 },
+  { type: 'select', question: 'Select 3D Shape geometry:', options: ['■  Square', '●  Circle', '⬡  Hexagon', '◆  Diamond', '▲  Triangle', '★  Star'], selected: 2, delay: 1200 },
+  { type: 'select', question: 'Select Card Dimension:', options: ['Small   (200 × 200)', 'Medium  (300 × 300)', 'Large   (400 × 400)', 'Custom Custom Custom'], selected: 1, delay: 1000 },
+  { type: 'select', question: 'Select Layout structure:', options: ['🃏  Single Card', '▦   Grid (Multiple Cards)'], selected: 1, delay: 1000 },
+  { type: 'select', question: 'Select Grid template:', options: ['2 × 2  (4 cards)', '3 × 3  (9 cards)', '4 × 4  (16 cards)', 'Custom'], selected: 0, delay: 1000 },
+  { type: 'typeInput', question: 'Output destination path:', default: './src/components/Card3D', answer: './src/components/Card3D', delay: 800 },
+  { type: 'select', question: 'Generate files?', options: ['Yes', 'No'], selected: 0, delay: 800 },
+  { type: 'instant', text: '\n<span class="cyan bold">  ┌─ Configuration Summary ─────────────┐</span>\n<span class="cyan">  │</span>  Language: <span class="white bold">TypeScript (.tsx)</span>\n<span class="cyan">  │</span>  Shape:    <span class="white bold">hexagon</span>\n<span class="cyan">  │</span>  Size:     <span class="white bold">300 × 300px</span>\n<span class="cyan">  │</span>  Layout:   <span class="white bold">Grid 2×2 (4 cards)</span>\n<span class="cyan">  │</span>  Path:     <span class="white bold">/workspace/src/components/Card3D</span>\n<span class="cyan">  └───────────────────────────────────────┘</span>\n', delay: 600 },
+  { type: 'instant', text: '\n<span class="green bold">  ✔ Generated 3 files:</span>\n  <span class="dim">→</span> src/components/Card3D/Card3DGrid.tsx\n  <span class="dim">→</span> src/components/Card3D/Card3DGrid.css\n  <span class="dim">→</span> src/components/Card3D/index.ts\n', delay: 400 },
+  { type: 'instant', text: '\n  <span class="green bold">✨ All done!</span> Just import and use in your App:\n\n  <span class="cyan">import { Card3DGrid } from \'./src/components/Card3D\';</span>\n\n  <span class="cyan">function App() {</span>\n  <span class="cyan">  return &lt;Card3DGrid /&gt;;</span>\n  <span class="cyan">}</span>\n\n  <span class="dim">No extra dependencies needed — the component is self-contained!</span>\n', delay: 200 }
+];
+
+let html = '';
+
+function scrollBottom() {
+  output.scrollTop = output.scrollHeight;
+}
+
+function appendHTML(newHtml) {
+  html += newHtml;
+  output.innerHTML = html;
+  scrollBottom();
+}
+
+function setHTML(newHtml) {
+  html = newHtml;
+  output.innerHTML = html;
+  scrollBottom();
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+async function typeText(text, charDelay) {
+  for (const ch of text) {
+    appendHTML(ch);
+    await sleep(charDelay);
+  }
+}
+
+async function animateSelectOption(question, options, selectedIdx) {
+  const baseHTML = html;
+  const cyclePath = [];
+  for (let i = 0; i <= selectedIdx; i++) {
+    cyclePath.push(i);
+  }
+
+  for (let c = 0; c < cyclePath.length; c++) {
+    const idx = cyclePath[c];
+    let menuHtml = `<span class="bold white">?</span> ${question}\n`;
+    for (let i = 0; i < options.length; i++) {
+      if (i === idx) {
+        menuHtml += `  <span class="cyan bold">❯ ${options[i]}</span>\n`;
+      } else {
+        menuHtml += `    ${options[i]}\n`;
+      }
+    }
+    setHTML(baseHTML + menuHtml);
+    await sleep(350);
+  }
+
+  await sleep(200);
+  setHTML(baseHTML + `<span class="green bold">✔</span> ${question} <span class="cyan">${options[selectedIdx]}</span>\n`);
+}
+
+async function animateTypeInput(question, defaultVal, answer) {
+  const prompt = `<span class="cyan bold">?</span> ${question} <span class="dim">(${defaultVal})</span>: `;
+  appendHTML(prompt);
+  await sleep(400);
+
+  if (answer === defaultVal) {
+    appendHTML(`<span class="green">${answer}</span>\n`);
+  } else {
+    for (const ch of answer) {
+      appendHTML(ch);
+      await sleep(120);
+    }
+    await sleep(200);
+    appendHTML('\n');
+  }
+}
+
+async function run() {
+  appendHTML('<span class="green bold">❯</span> ');
+
+  for (const step of steps) {
+    switch (step.type) {
+      case 'typeCommand':
+        await typeText(step.text, step.delay);
+        await sleep(500);
+        appendHTML('\n');
+        break;
+      case 'instant':
+        await sleep(step.delay);
+        appendHTML(step.text);
+        break;
+      case 'select':
+        await animateSelectOption(step.question, step.options, step.selected);
+        await sleep(step.delay);
+        break;
+      case 'typeInput':
+        await animateTypeInput(step.question, step.default, step.answer);
+        await sleep(step.delay);
+        break;
+    }
+  }
+
+  await sleep(300);
+  appendHTML('\n<span class="green bold">❯</span> <span class="cursor"></span>');
+
+  // Wait then loop
+  await sleep(4000);
+  html = '';
+  output.innerHTML = '';
+  appendHTML('<span class="green bold">❯</span> ');
+  await run();
+}
+
+setTimeout(run, 800);
+</script>
+</body>
+</html>
